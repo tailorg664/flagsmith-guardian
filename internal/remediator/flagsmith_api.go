@@ -78,7 +78,7 @@ func (a *AdminClient) DisableFeature(ctx context.Context, flagName string) error
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Api-Key "+a.mgmtToken)
+	req.Header.Set("Authorization", "Token "+a.mgmtToken)
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := a.httpClient.Do(req)
@@ -99,7 +99,7 @@ func (a *AdminClient) getJSON(ctx context.Context, url string, target any) error
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Api-Key "+a.mgmtToken)
+	req.Header.Set("Authorization", "Token "+a.mgmtToken)
 	resp, err := a.httpClient.Do(req)
 	if err != nil {
 		return err
@@ -113,14 +113,17 @@ func (a *AdminClient) getJSON(ctx context.Context, url string, target any) error
 }
 
 func (a *AdminClient) findFirstProjectID(ctx context.Context) (int, error) {
-	var out paginatedProjects
-	if err := a.getJSON(ctx, a.baseURL+"projects/", &out); err != nil {
+	var projects []struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
+	}
+	if err := a.getJSON(ctx, a.baseURL+"projects/", &projects); err != nil {
 		return 0, err
 	}
-	if len(out.Results) == 0 {
+	if len(projects) == 0 {
 		return 0, fmt.Errorf("no projects found in flagsmith")
 	}
-	return out.Results[0].ID, nil
+	return projects[0].ID, nil
 }
 
 func (a *AdminClient) findFeatureID(ctx context.Context, projectID int, flagName string) (int, error) {

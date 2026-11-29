@@ -21,7 +21,7 @@ func TestEngine_TripsOnErrorRateAndDisablesFlag(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/api/v1/projects/":
-			_, _ = w.Write([]byte(`{"results":[{"id":1,"name":"CheckoutApp"}]}`))
+			_, _ = w.Write([]byte(`[{"id":1,"name":"CheckoutApp"}]`))
 		case "/api/v1/projects/1/features/":
 			_, _ = w.Write([]byte(`{"results":[{"id":10,"name":"payment_engine"}]}`))
 		case "/api/v1/environments/env-123/featurestates/":
