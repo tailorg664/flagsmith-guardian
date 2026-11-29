@@ -1,4 +1,4 @@
-<img src="assets/logo.png" alt="flagsmith-guardian logo" width="40" align="left" style="border-radius: 16px;" />
+<img src="assets/logo.png" alt="flagsmith-guardian logo" width="60" align="left" style="border-radius: 16px;" />
 
 # Flagsmith-Guardian
 
