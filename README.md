@@ -53,14 +53,14 @@ Incoming HTTP Request (X-User-ID, optional X-Flag-Override)
 
 `pkg/guardian` and `cmd/guardian` have zero database or Jaeger runtime dependencies. They work with Flagsmith Cloud or any existing self-hosted Flagsmith instance, and export telemetry to any OpenTelemetry (OTLP) collector.
 
-1. Install the Library & CLI
+### 1. Install the Library & CLI
 ```Bash
 go get [github.com/tailorg664/flagsmith-guardian](https://github.com/tailorg664/flagsmith-guardian)
 go install [github.com/tailorg664/flagsmith-guardian/cmd/guardian@latest](https://github.com/tailorg664/flagsmith-guardian/cmd/guardian@latest)
 ```
 (Ensure $(go env GOPATH)/bin is in your $PATH to invoke guardian directly.)
 
-2. Wrap Your HTTP Handlers
+### 2. Wrap Your HTTP Handlers
 
 ```Go
 package main
@@ -118,7 +118,7 @@ func checkoutHandler(w http.ResponseWriter, r *http.Request) {
 	// Stable baseline execution path
 }
 ```
-3. Production Observability & Persistent Log Storage
+### 3. Production Observability & Persistent Log Storage
 
 Because `flagsmith-guardian` uses standard OpenTelemetry (OTLP) and structured logging
 - Persistent Traces & Remediation Audits: Point `OTEL_EXPORTER_OTLP_ENDPOINT` to **Grafana Tempo, Honeycomb, Datadog,** or an **OpenTelemetry Collector** to persist `feature_flag.*` and `guardian.auto_remediation` spans.
@@ -129,7 +129,7 @@ Because `flagsmith-guardian` uses standard OpenTelemetry (OTLP) and structured l
 
 The root `docker-compose.yml` spins up self-hosted **Flagsmith OSS** (`:8000`), **PostgreSQL** (for Flagsmith persistence), **Jaeger** (`:16686` for trace visualization), and the sample `checkout-api` (`:8080`).
 
-Step 1: Start Flagsmith & Jaeger
+### Step 1: Start Flagsmith & Jaeger
 ```Bash
 docker compose up -d postgres flagsmith jaeger
 ```
@@ -153,7 +153,7 @@ docker compose up -d postgres flagsmith jaeger
 
     - `FLAGSMITH_MGMT_TOKEN`— Account Personal API Token (used to disable tripped flags)
 
-## Step 2: Start `checkout-api` & Verify Preflight Checks
+### Step 2: Start `checkout-api` & Verify Preflight Checks
 ```Bash
 docker compose --env-file .env up -d checkout-api
 
@@ -162,7 +162,7 @@ guardian doctor
 ```
 All three checks (`environment-document`, Management API auth, and `payment_engine` flag presence) should report `[PASS]`.
 
-## Step 3: Trigger Canary Degradation & Auto-Remediation
+### Step 3: Trigger Canary Degradation & Auto-Remediation
 
 Open two terminals with .env sourced:
 ```Bash
