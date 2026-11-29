@@ -55,8 +55,8 @@ Incoming HTTP Request (X-User-ID, optional X-Flag-Override)
 
 ### 1. Install the Library & CLI
 ```Bash
-go get [github.com/tailorg664/flagsmith-guardian](https://github.com/tailorg664/flagsmith-guardian)
-go install [github.com/tailorg664/flagsmith-guardian/cmd/guardian@latest](https://github.com/tailorg664/flagsmith-guardian/cmd/guardian@latest)
+go get https://github.com/tailorg664/flagsmith-guardian
+go install https://github.com/tailorg664/flagsmith-guardian
 ```
 (Ensure $(go env GOPATH)/bin is in your $PATH to invoke guardian directly.)
 
@@ -71,7 +71,7 @@ import (
 	"os"
 	"time"
 
-	"[github.com/tailorg664/flagsmith-guardian/pkg/guardian](https://github.com/tailorg664/flagsmith-guardian/pkg/guardian)"
+	"github.com/tailorg664/flagsmith-guardian"
 )
 
 func main() {
