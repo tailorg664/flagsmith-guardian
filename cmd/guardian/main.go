@@ -15,6 +15,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/lipgloss/table"
 )
 
 func main() {
@@ -211,7 +212,7 @@ func (m watchModel) View() string {
 
 	// Top status bar
 	title := headerStyle.Render(" FLAGSMITH GUARDIAN ")
-	meta := dimStyle.Render(fmt.Sprintf("  Target: %s  |  SLO: Max Err 20.0%%, Max Lat 250ms  |  Poll: 500ms", m.statsURL))
+	meta := dimStyle.Render(fmt.Sprintf("  Target: %s  |  SLO: Err <= 20.0%%, Lat <= 250ms  |  Poll: 500ms", m.statsURL))
 	b.WriteString(title + meta + "\n\n")
 
 	if m.err != nil {
@@ -223,28 +224,13 @@ func (m watchModel) View() string {
 		return b.String()
 	}
 
-	// Sort flag names and variants for stable row ordering (no row jumping!)
 	flagKeys := make([]string, 0, len(m.stats))
 	for k := range m.stats {
 		flagKeys = append(flagKeys, k)
 	}
 	sort.Strings(flagKeys)
 
-	var table strings.Builder
-	table.WriteString(fmt.Sprintf("%-16s %-14s %-9s %-24s %-12s %s\n",
-		boldStyle.Render("FLAG"),
-		boldStyle.Render("VARIANT"),
-		boldStyle.Render("SAMPLES"),
-		boldStyle.Render("ERROR RATE (SLO 20%)"),
-		boldStyle.Render("AVG LAT"),
-		boldStyle.Render("GUARDRAIL STATUS"),
-	))
-	table.WriteString(dimStyle.Render(strings.Repeat("─", 96)) + "\n")
-
-	if len(flagKeys) == 0 {
-		table.WriteString(dimStyle.Render("No traffic recorded yet. Run `guardian bench` or send requests to /checkout.\n"))
-	}
-
+	var rows [][]string
 	for _, fk := range flagKeys {
 		variants := append([]variantStat(nil), m.stats[fk]...)
 		sort.Slice(variants, func(i, j int) bool {
@@ -256,27 +242,54 @@ func (m watchModel) View() string {
 			if s.Samples > 0 {
 				latStr = time.Duration(s.AvgLatency).Round(time.Millisecond).String()
 			}
-			// Scale bar relative to 40% error rate so 20% SLO sits at half-bar
-			bar := renderBar(s.ErrorRate/0.40, 12, s.ErrorRate > 0.20 || s.Tripped)
-			errCol := fmt.Sprintf("%s %5.1f%%", bar, s.ErrorRate*100)
+			bar := renderBar(s.ErrorRate/0.40, 14, s.ErrorRate > 0.20 || s.Tripped)
+			errCol := fmt.Sprintf("%s  %5.1f%%", bar, s.ErrorRate*100)
 
 			badge := healthyBadge.Render("HEALTHY")
 			if s.Tripped {
 				badge = trippedBadge.Render("TRIPPED (AUTO-DISABLED)")
 			}
 
-			table.WriteString(fmt.Sprintf("%-16s %-14s %-9d %-24s %-12s %s\n",
+			rows = append(rows, []string{
 				accentStyle.Render(fk),
-				s.Variant,
-				s.Samples,
+				boldStyle.Render(s.Variant),
+				fmt.Sprintf("%d", s.Samples),
 				errCol,
 				latStr,
 				badge,
-			))
+			})
 		}
 	}
 
-	b.WriteString(boxStyle.Render(table.String()) + "\n\n")
+	if len(rows) == 0 {
+		rows = append(rows, []string{
+			dimStyle.Render("No traffic yet"),
+			dimStyle.Render("-"),
+			dimStyle.Render("0"),
+			dimStyle.Render("Run `guardian bench`"),
+			dimStyle.Render("-"),
+			dimStyle.Render("IDLE"),
+		})
+	}
+
+	tbl := table.New().
+		Border(lipgloss.RoundedBorder()).
+		BorderStyle(lipgloss.NewStyle().Foreground(lipgloss.Color("#334155"))).
+		BorderRow(true).
+		Headers("FLAG", "VARIANT", "SAMPLES", "ERROR RATE (SLO 20%)", "AVG LATENCY", "GUARDRAIL STATUS").
+		StyleFunc(func(row, col int) lipgloss.Style {
+			base := lipgloss.NewStyle().Padding(0, 2)
+			if row == table.HeaderRow {
+				return base.Bold(true).Foreground(lipgloss.Color("#38BDF8"))
+			}
+			if col == 2 || col == 4 { // Right-align numeric Samples & Avg Latency
+				return base.Align(lipgloss.Right)
+			}
+			return base
+		}).
+		Rows(rows...)
+
+	b.WriteString(tbl.Render() + "\n\n")
 
 	// Footer & Interactive Controls
 	faultState := dimStyle.Render("OFF")
